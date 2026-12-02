@@ -526,7 +526,86 @@ body.dark .risklaw{background:rgba(191,160,90,.14);color:#e8d9b0}
 .pj-self{margin-top:10px}
 </style>
 </head>
-<body>
+<body class="gated">
+<style>
+#ywhGate{position:fixed;inset:0;z-index:999999;background:linear-gradient(160deg,#0d1526 0%,#16223c 60%,#1d2c4f 100%);display:flex;align-items:center;justify-content:center;padding:20px;}
+body.gated > *:not(#ywhGate){display:none!important;}
+.gate-card{max-width:380px;width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(212,175,55,.45);border-radius:16px;padding:34px 30px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);backdrop-filter:blur(6px);}
+.gate-icon{font-size:40px;}
+.gate-title{color:#f5e7bd;font-size:20px;font-weight:700;margin:12px 0 6px;letter-spacing:1px;}
+.gate-sub{color:#9fb0cc;font-size:12.5px;margin-bottom:22px;letter-spacing:.5px;}
+.gate-input-row{display:flex;gap:8px;}
+#gatePwd{flex:1;padding:11px 14px;border-radius:10px;border:1px solid rgba(212,175,55,.4);background:rgba(255,255,255,.08);color:#fff;font-size:14px;outline:none;}
+#gatePwd:focus{border-color:#d4af37;box-shadow:0 0 0 3px rgba(212,175,55,.18);}
+#gateBtn{padding:11px 22px;border:none;border-radius:10px;background:linear-gradient(135deg,#d4af37,#b8912b);color:#1a2233;font-weight:700;font-size:14px;cursor:pointer;}
+#gateBtn:hover{filter:brightness(1.08);}
+.gate-err{color:#ff8f8f;font-size:13px;min-height:20px;margin-top:12px;}
+.gate-foot{color:#6e7f9c;font-size:11.5px;margin-top:8px;letter-spacing:.5px;}
+.gate-card.shake{animation:gateShake .45s;}
+@keyframes gateShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+</style>
+<div id="ywhGate">
+  <div class="gate-card">
+    <div class="gate-icon">🔒</div>
+    <div class="gate-title">业委会成立指导系统</div>
+    <div class="gate-sub">刘芳律师团队 · 内部参考资料 · 待核查版</div>
+    <div class="gate-input-row">
+      <input id="gatePwd" type="password" placeholder="请输入访问口令" autocomplete="off">
+      <button id="gateBtn" type="button">进入</button>
+    </div>
+    <div id="gateErr" class="gate-err"></div>
+    <div class="gate-foot">未获授权请勿尝试 · 内容受版权保护</div>
+  </div>
+</div>
+<script>
+(function(){
+  var HASH='6d1e9a8d565638966591bb4e50c66c10ffa62239a96c9fa5050307ade4a31cb6';
+  var gate=document.getElementById('ywhGate');
+  function unlock(){document.body.classList.remove('gated');gate.style.display='none';try{sessionStorage.setItem('ywhGate','1');}catch(e){}}
+  var saved=null;try{saved=sessionStorage.getItem('ywhGate');}catch(e){}
+  if(saved==='1'){unlock();return;}
+  var pwd=document.getElementById('gatePwd'),btn=document.getElementById('gateBtn'),err=document.getElementById('gateErr'),card=gate.querySelector('.gate-card');
+  function rotr(n,x){return (x>>>n)|(x<<(32-n));}
+  var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  function sha256hex(str){
+    var msg=unescape(encodeURIComponent(str));
+    var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    var len=msg.length,words=[];
+    for(var i=0;i<len;i++){words[i>>2]=(words[i>>2]||0)|(msg.charCodeAt(i)<<((3-(i&3))*8));}
+    words[len>>2]=(words[len>>2]||0)|(0x80<<((3-(len&3))*8));
+    var nb=((len+8)>>6)+1,total=nb*16;
+    for(var i=words.length;i<total;i++)words[i]=0;
+    words[total-1]=len*8;
+    for(var b=0;b<nb;b++){
+      var w=words.slice(b*16,b*16+16);
+      for(var t=16;t<64;t++){var s0=rotr(7,w[t-15])^rotr(18,w[t-15])^(w[t-15]>>>3),s1=rotr(17,w[t-2])^rotr(19,w[t-2])^(w[t-2]>>>10);w[t]=(w[t-16]+s0+w[t-7]+s1)|0;}
+      var a=H[0],B=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+      for(var t=0;t<64;t++){var S1=rotr(6,e)^rotr(11,e)^rotr(25,e),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[t]+w[t])|0,S0=rotr(2,a)^rotr(13,a)^rotr(22,a),mj=(a&B)^(a&c)^(B&c),t2=(S0+mj)|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=B;B=a;a=(t1+t2)|0;}
+      H[0]=(H[0]+a)|0;H[1]=(H[1]+B)|0;H[2]=(H[2]+c)|0;H[3]=(H[3]+d)|0;H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0;
+    }
+    return H.map(function(x){return ('0000000'+(x>>>0).toString(16)).slice(-8);}).join('');
+  }
+  function hash(v){
+    try{
+      if(window.crypto&&window.crypto.subtle&&window.TextEncoder){
+        return crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2);}).join('');});
+      }
+    }catch(e){}
+    return Promise.resolve(sha256hex(v));
+  }
+  function go(){
+    var v=(pwd.value||'').replace(/\s+/g,'');
+    if(!v){err.textContent='请输入访问口令';return;}
+    hash(v).then(function(h){
+      if(h===HASH){unlock();}
+      else{err.textContent='口令不正确，请重新输入';pwd.value='';pwd.focus();card.classList.add('shake');setTimeout(function(){card.classList.remove('shake');},500);}
+    }).catch(function(){err.textContent='浏览器环境异常，请改用电脑端 Chrome/Edge 打开';});
+  }
+  btn.addEventListener('click',go);
+  pwd.addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+  setTimeout(function(){try{pwd.focus();}catch(e){}},100);
+})();
+</script>
 <div class="topbar">
   <div class="topbar-inner">
     <span>广东金桥百信（重庆）律师事务所</span>
